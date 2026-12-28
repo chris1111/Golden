@@ -2,6 +2,8 @@
 
 # Golden
 
+**[Download the release](https://github.com/chris1111/Golden/releases)** · **[Web page](https://chris1111.github.io/Golden/)**
+
 **macOS 27 Golden Gate on your Intel computer, from your own OpenCore EFI.**
 
 ![The Golden app](images/golden-app.png)
@@ -33,6 +35,9 @@ on Intel processors. Golden adds an app, the Intel graphics drivers, its own ins
 - Python 3.14 from [python.org](https://www.python.org/downloads/macos/)
 - 200 GB free
 - A USB stick of 64 GB or more (it is erased)
+
+> **Keep only one Golden folder.** Each copy of the folder builds its own files, about 170 GB every time: two folders
+> take about 340 GB. Delete the old one before you use a new one.
 
 ## Start
 
