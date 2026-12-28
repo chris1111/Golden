@@ -49,7 +49,7 @@ def app(release=False):
     contents = target / 'Contents'
     for folder in ('MacOS', 'Resources/bin'):
         (contents / folder).mkdir(parents=True)
-    shutil.copyfile(REPO / 'installer/art/GoldenGate.icns', contents / 'Resources/Golden.icns')
+    shutil.copyfile(REPO / 'installer/art/GoldenApp.icns', contents / 'Resources/Golden.icns')
     languages = sorted((HERE / 'languages').glob('*.lproj'))
     for folder in languages:
         shutil.copytree(folder, contents / 'Resources' / folder.name)
