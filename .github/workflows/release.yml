@@ -67,7 +67,8 @@ jobs:
           cp -R graphics/. "$RUNNER_TEMP/out/Golden-Graphics/"
           chmod +x "$RUNNER_TEMP"/out/Golden-Graphics/*.tool
           (cd "$RUNNER_TEMP/out" && zip -qr "Golden-Graphics-$VERSION.zip" Golden-Graphics)
-          for folder in efi/*/; do
+          for config in efi/*/EFI/OC/config.plist; do
+            folder="${config%/EFI/OC/config.plist}"
             name="$(basename "$folder")"
             (cd "$folder" && zip -qr "$RUNNER_TEMP/out/Golden-EFI-$name-$VERSION.zip" EFI)
           done
