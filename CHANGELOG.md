@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- **Golden.app:** new app icon.
+
 ## 0.2.0
 
 - **Golden.app:** drop your own OpenCore EFI, choose PC or Laptop and the graphics, build, then make the USB stick. In 27
