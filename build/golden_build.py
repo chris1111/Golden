@@ -13,6 +13,7 @@ from pathlib import Path
 
 import golden_app
 import golden_downloads
+import golden_haswell
 import golden_kernel
 import golden_pieces
 import golden_prepare
@@ -23,6 +24,8 @@ REPO = HERE.parent
 KBL = 'Golden-Graphics-KBL'
 METAL = 'System/Library/Extensions/AppleIntelKBLGraphicsMTLDriver.bundle/Contents/MacOS/AppleIntelKBLGraphicsMTLDriver'
 GB = 10**9
+# the files the installer is not made from
+APART = ('golden_usb.py', 'golden_launch.py', 'golden_manager.m', 'changes.txt')
 
 
 class Failed(Exception):
@@ -67,8 +70,8 @@ def find(root, name, marker):
 
 
 def own_efi(root):
-    """The EFI of the project, and no other one."""
-    return REPO / 'efi/HP-EliteBook-840-G4'
+    """The EFI Golden made from the user's own (golden_efi.py)."""
+    return REPO / 'efi/INSTALLER'
 
 
 def made_from(root):
@@ -76,7 +79,7 @@ def made_from(root):
     h = hashlib.sha256()
     for folder in (HERE, REPO / 'recipes', REPO / 'installer', own_efi(root)):
         for path in sorted(p for p in folder.rglob('*') if p.is_file() and p.name != '.DS_Store' and p.suffix != '.pyc'):
-            if path.name != 'golden_usb.py' and path.parent.name != 'source':
+            if path.name not in APART and path.parent.name != 'source':
                 h.update(('%s\0' % path.relative_to(folder)).encode() + hashlib.sha256(path.read_bytes()).digest())
     return h.hexdigest()
 
@@ -128,6 +131,9 @@ class Build:
         need(golden_pieces.build(self.made))
 
     def graphics(self):
+        if golden_haswell.HD4600:          # its files come from OCLP, after HAO's source (step "golden")
+            self.driver = None
+            return 'ready'
         self.driver = find(self.root, KBL, 'golden-graphics.json')
         if self.driver and (self.driver / METAL).is_file():
             return 'ready'
@@ -168,7 +174,10 @@ class Build:
 
     def golden(self):
         golden_source.apply(self.shop.top, self.shop.lock, REPO / 'recipes', own_efi(self.root), self.driver, self.build)
-        self.shop.commit('Golden: the EliteBook 840 G4')
+        if golden_haswell.HD4600:
+            with open(self.logs / 'haswell.txt', 'w') as log:
+                golden_haswell.build(self.shop, log)
+        self.shop.commit('Golden: %s' % golden_haswell.LABEL)
         self.check_libraries()
 
     def check_libraries(self):
@@ -240,16 +249,23 @@ class Build:
         return 'ready'
 
     def check_kit(self, share):
-        """What the EliteBook needs is in the kit: found now, not after the disk is erased."""
-        extensions = [p / 'System/Library/Extensions' for p in (share / 'kdk').iterdir()]
-        expected = json.loads((self.driver / 'golden-graphics.json').read_text()).get('kexts', {})
-        for kext in ('AppleIntelKBLGraphics', 'AppleIntelKBLGraphicsFramebuffer'):
-            found = [p / (kext + '.kext/Contents') for p in extensions if (p / (kext + '.kext/Contents/MacOS' ) / kext).is_file()]
-            need(None if found else '%s.kext is not in the debug kit' % kext)
-            version = plistlib.loads((found[0] / 'Info.plist').read_bytes()).get('CFBundleVersion')
-            want = expected.get(kext + '.kext')
-            need('%s.kext is version %s, the graphics driver is %s' % (kext, version, want) if want != version else None)
-        for pattern in ('hooks/*-golden-graphics/kc-hook.sh', 'hooks/*-golden-graphics/inputs/golden_graphics/' + METAL,
+        """What the computer needs is in the kit: found now, not after the disk is erased."""
+        if golden_haswell.HD4600:
+            wanted = ('hooks/*-golden-haswell/kc-hook.sh',
+                      'hooks/*-golden-haswell/inputs/golden_selectors/libmetalold-selectors.dylib',
+                      'assembly-inputs/hardware/payload/12.5/System/Library/Extensions/' + golden_haswell.DRIVER,
+                      'assembly-inputs/hardware/payload/12.5-23.4/System/Library/Extensions/AppleIntelFramebufferAzul.kext')
+        else:
+            extensions = [p / 'System/Library/Extensions' for p in (share / 'kdk').iterdir()]
+            expected = json.loads((self.driver / 'golden-graphics.json').read_text()).get('kexts', {})
+            for kext in ('AppleIntelKBLGraphics', 'AppleIntelKBLGraphicsFramebuffer'):
+                found = [p / (kext + '.kext/Contents') for p in extensions if (p / (kext + '.kext/Contents/MacOS' ) / kext).is_file()]
+                need(None if found else '%s.kext is not in the debug kit' % kext)
+                version = plistlib.loads((found[0] / 'Info.plist').read_bytes()).get('CFBundleVersion')
+                want = expected.get(kext + '.kext')
+                need('%s.kext is version %s, the graphics driver is %s' % (kext, version, want) if want != version else None)
+            wanted = ('hooks/*-golden-graphics/kc-hook.sh', 'hooks/*-golden-graphics/inputs/golden_graphics/' + METAL)
+        for pattern in wanted + (
                         'post/*-golden-opencore/inputs/golden_efi/EFI/OC/OpenCore.efi',
                         'post/*-golden-opencore/inputs/golden_efi/EFI/OC/Drivers/apfs.efi',
                         'post/*-hao-opencore/inputs/kernel_repair_efi/build.json'):
@@ -268,9 +284,9 @@ class Build:
                                   env=env, stdout=log, stderr=subprocess.STDOUT).returncode
 
 
-STEPS = (('Downloads', 'downloads'), ('HAO\'s small libraries', 'pieces'), ('HD 620 graphics driver', 'graphics'),
+STEPS = (('Downloads', 'downloads'), ('HAO\'s small libraries', 'pieces'), ('HD 4600 (OCLP)' if golden_haswell.HD4600 else 'HD 620 graphics driver', 'graphics'),
          ('HAO\'s source', 'source'), ('Apple\'s files', 'apple'), ('macOS 27 kernel', 'kernel'),
-         ('EliteBook 840 G4: EFI and graphics', 'golden'), ('Installer window', 'window'), ('Installer', 'installer'),
+         ('Your EFI and graphics', 'golden'), ('Installer window', 'window'), ('Installer', 'installer'),
          ('Rehearsal', 'rehearsal'))
 
 
@@ -283,13 +299,16 @@ def main(alone=True):
         say('The folder of Golden has a space in its name or path:\n  %s\nRename it (for example Golden), then start this '
             'tool again.' % REPO)
         return 1
+    if not (own_efi(REPO) / 'golden.json').is_file():
+        say('Give your EFI to Golden first: open Golden.app (Golden_Build.tool).')
+        return 1
     missing = xcode()
     if missing:
         say(missing)
         return 1
     # Everything is made in this copy of Golden: a new copy starts from nothing, nothing is taken from another folder.
     root = REPO
-    say('Golden Build\n\nFolder: %s\n' % root)
+    say('Golden Build\n\nFolder: %s\nComputer: %s\n' % (root, golden_haswell.LABEL))
     work, state, failed = Build(root), {}, None
     for number, (title, name) in enumerate(STEPS, 1):
         say('[%d/%d] %s...' % (number, len(STEPS), title))
@@ -315,7 +334,7 @@ def main(alone=True):
         say('\nStopped. Send me this file: %s' % (root / 'Golden-Build-Result.zip'))
         return 1
     if alone:
-        say('\nEverything is ready. Next: Golden_USB.tool')
+        say('\nEverything is ready. Next: the USB stick.')
     return 0
 
 

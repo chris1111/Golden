@@ -1,7 +1,13 @@
-"""Golden USB: puts the installer made by Golden_Build.tool on a USB stick. The stick is erased, after you type its name."""
+"""Golden USB: puts the installer made by Golden_Build.tool on a USB stick. The stick is erased, after you type its name.
+
+  golden_usb.py --ready          exit 0 when the installer is built for the EFI and graphics chosen
+  golden_usb.py --sticks         the disks as JSON: [{disk, name, size, refused}]
+  golden_usb.py --disk diskN     erase diskN, already confirmed in the app, and make the stick
+"""
 import json
 import os
 import plistlib
+import re
 import shutil
 import subprocess
 import sys
@@ -11,6 +17,7 @@ from pathlib import Path
 
 import golden_app
 import golden_build
+import golden_haswell
 import golden_source
 
 STICK = Path('/Volumes/GoldenUSB')
@@ -233,11 +240,57 @@ def finish(kit, stick, volume=STICK):
     return eject(volume)
 
 
-def main():
+def ready(root):
+    build = root / 'Golden-Build'
+    try:
+        state = json.loads((build / 'kit-ready.json').read_text())
+    except (OSError, ValueError):
+        return False
+    return bool(state.get('made_from') == golden_build.made_from(root) and state.get('rehearsed')
+                and (build / 'kit/share/kit.json').is_file() and (build / 'recovery/BaseSystem.dmg').is_file())
+
+
+def sticks(build):
+    """Every physical disk, with the reason when it cannot become the stick: the same rules as the engine's."""
+    sys.path.insert(0, str(build / 'hao-patcher/tools/hao/src'))
+    import disks
+    import installer
+    import macos
+    host = macos.SystemHost()
+    listing = plistlib.loads(host.run(['diskutil', 'list', '-plist', 'physical']).stdout)
+    out = []
+    for disk in listing.get('WholeDisks', []):
+        why = disks.refusal(host, disk, 'external', installer.MINIMUM_BYTES, sources=[build])
+        if why and why.startswith('virtual'):
+            continue
+        info, _ = disks.describe(host, disk)
+        held = re.match(r'holds "(.*)": Golden', why or '')
+        if held:
+            why = 'holds “%s” (a macOS)' % held.group(1)
+        out.append(dict(disk=disk, name=(info.get('MediaName') or info.get('IORegistryEntryName') or disk).strip(),
+                        size=info.get('TotalSize') or info.get('Size') or 0, refused=why))
+    return out
+
+
+def main(arguments=()):
     os.umask(0o022)
     root = golden_build.REPO
     build = root / 'Golden-Build'
     top, kit, recovery = build / 'hao-patcher', build / 'kit/share', build / 'recovery/BaseSystem.dmg'
+    chosen = None
+    if list(arguments) == ['--ready']:
+        return 0 if ready(root) else 1
+    if list(arguments) == ['--sticks']:
+        print(json.dumps(sticks(build)))
+        return 0
+    if arguments:
+        if len(arguments) != 2 or arguments[0] != '--disk' or not re.fullmatch(r'disk[0-9]+', arguments[1]):
+            print(__doc__)
+            return 1
+        chosen = arguments[1]
+        if not ready(root):
+            print('NOT READY: build the installer first.')
+            return 1
     try:
         state = json.loads((build / 'kit-ready.json').read_text())
     except (OSError, ValueError):
@@ -250,11 +303,13 @@ def main():
         print(flush=True)
     if shutil.which('caffeinate'):
         subprocess.Popen(['caffeinate', '-i', '-w', str(os.getpid())])
-    golden_source.edit(top)
+    if not golden_haswell.HD4600:          # for the HD 4600 it would put the HD 620's graphics back
+        golden_source.edit(top)
     sys.path.insert(0, str(top / 'tools/hao/src'))
     import stick
     whole = (STICK / stick.MANIFEST).is_file() and (STICK / 'stick.json').is_file()
-    if whole or unfinished(kit, stick):
+    # a disk chosen in the app is always made again: bringing a stick up to date keeps its old EFI
+    if not chosen and (whole or unfinished(kit, stick)):
         try:
             if not whole:
                 return finish(kit, stick)
@@ -271,7 +326,8 @@ def main():
     with tarfile.open(efi, 'w') as archive:
         archive.add(top / 'store/inputs/golden-efi', arcname='.')
     print('Golden USB\n', flush=True)
-    return subprocess.run([sys.executable, '-I', '-B', str(top / 'tools/hao/hao'), 'create-installer', '--kit', str(kit),
+    named = ['/dev/' + chosen, '--confirm', chosen] if chosen else []
+    return subprocess.run([sys.executable, '-I', '-B', str(top / 'tools/hao/hao'), 'create-installer', *named, '--kit', str(kit),
                            '--profile', 'generic', '--assembly', 'generic-26B131', '--unproven', '--opencore', str(efi), '--basesystem', str(recovery),
                            '--cache', str(build / 'cache')], cwd=top,
                           env=dict(os.environ, PATH=golden_build.python_path())).returncode
@@ -279,7 +335,7 @@ def main():
 
 if __name__ == '__main__':
     try:
-        sys.exit(main())
+        sys.exit(main(sys.argv[1:]))
     except KeyboardInterrupt:
         print('\nStopped.')
         sys.exit(1)

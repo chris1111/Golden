@@ -1,5 +1,6 @@
 """The disks of this computer for the installer window, as JSON: [{disk, name, size, holds, refused}]. The rules are the
-engine's own (disks.refusal), so the window never offers a disk the engine would refuse.
+engine's own (disks.refusal), so the window never offers a disk the engine would refuse. Every physical disk is
+listed: one that may not be erased is shown with the reason.
 
   golden_disks.py STICK
 """
@@ -15,7 +16,6 @@ import disks  # noqa: E402
 import macos  # noqa: E402
 
 ASSEMBLY = TOP / 'pipeline/assemblies/generic-26B131.json'
-HIDDEN = ('not internal', 'removable', 'USB', 'virtual', 'holds this command', 'holds the running system')
 
 
 def names(host, disk):
@@ -31,6 +31,13 @@ def names(host, disk):
     return [name for name in out if name]
 
 
+def holds(volumes, why):
+    """The line under a disk that may be erased says it is empty, whatever its volume is called."""
+    if not why and 'Golden' not in volumes:
+        return 'Empty (%s)' % volumes[0] if volumes else 'Empty'
+    return ', '.join(volumes[:2]) or 'Empty'
+
+
 def reason(why):
     held = re.match(r'holds "(.*)": Golden', why)
     if held:
@@ -38,19 +45,28 @@ def reason(why):
     return 'Too small' if why.startswith('too small') else why[:1].upper() + why[1:]
 
 
+def stick_disk(host, stick):
+    """diskN of the installer's USB stick, or None."""
+    lines = host.run(['df', '-P', str(stick)]).stdout.decode(errors='replace').splitlines()[1:]
+    found = re.match(r'/dev/(disk[0-9]+)', lines[0]) if lines else None
+    return found.group(1) if found else None
+
+
 def rows(host, stick):
     minimum = json.loads(ASSEMBLY.read_text())['size_bytes']
     listing = plistlib.loads(host.run(['diskutil', 'list', '-plist', 'physical']).stdout)
-    out = []
+    out, own = [], stick_disk(host, stick)
     for disk in listing.get('WholeDisks', []):
         why = disks.refusal(host, disk, 'internal', minimum, sources=[stick])
-        if why and why.startswith(HIDDEN):
+        if why and why.startswith('virtual'):
             continue
+        if disk == own:
+            why = 'the installer’s USB stick'
         info, _ = disks.describe(host, disk)
         name = (info.get('MediaName') or info.get('IORegistryEntryName') or disk).strip()
         out.append(dict(disk='/dev/' + disk, name=name, size=info.get('TotalSize') or info.get('Size') or 0,
-                        holds=', '.join(names(host, disk)[:2]) or 'Empty', refused=reason(why) if why else None))
-    return out[:4]
+                        holds=holds(names(host, disk), why), refused=reason(why) if why else None))
+    return out
 
 
 if __name__ == '__main__':

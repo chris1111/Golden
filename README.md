@@ -1,61 +1,51 @@
 <div align="center">
 
-![Golden](images/boot-theme.png)
+![The Golden app](images/golden-app.png)
 
 # Golden
 
-**macOS 27 on Intel computers, starting with the HP EliteBook 840 G4 and its Intel HD Graphics 620.**
+**macOS 27 Golden Gate on your Intel computer, from your own OpenCore EFI.**
 
 </div>
 
 Golden is an independent project built on **[HAO by lythka](https://github.com/lythka/hao)**, which makes macOS 27 start
-on Intel processors. Golden adds what an Intel **Kaby Lake** PC needs: its graphics driver, its OpenCore EFI and a look
-of its own.
+on Intel processors. Golden adds an app, the Intel graphics drivers, its own installer window and a look of its own.
 
-> **In development.** On 2026-12-27 macOS 27.2.1 reached the desktop on the EliteBook 840 G4, with graphics acceleration.
+> **In development.**
 
-<div align="center">
+## The app
 
-![Intel HD Graphics 620 with Metal 3 on macOS 27](images/desktop-graphics.png)
+1. Drop your own EFI (it must already start macOS on that computer). It is only read.
+2. Choose **PC** or **Laptop**, and the graphics.
+3. Click **Build**.
+4. Click **Make USB stick...**
 
-</div>
-
-## Status
-
-| Part | State |
+| Graphics | State |
 |---|---|
-| Kaby Lake graphics driver taken out of Tahoe | **Done**: the Metal and OpenGL drivers load on Tahoe 26.7.5 |
-| Names the driver asks macOS 27 for | **All there**: 840 of 840 in macOS 27.2 (26B123) |
-| OpenCore EFI for the EliteBook 840 G4 | **Starts macOS 27.2.1** on the EliteBook |
-| OpenCore theme | Made; not confirmed on the EliteBook |
-| Drawing on macOS 27 with the HD 620 | **Works**: Metal 3, 1920 x 1080 |
-| macOS 27 kernel linked with Tahoe's drivers | **Done** on macOS 26.7.5: 202 drivers, every value equal to HAO's recipe |
-| Golden installer | **Used to install** macOS 27 on the EliteBook |
-| Built-in audio (`IOAudioHDA.kext`) | **Works** |
-| Broadcom Wi-Fi (`WiFiAirPortBrcm.kext`) | Not tested on macOS 27; turned off |
+| Intel HD 620 (Kaby Lake) | Works on the HP EliteBook 840 G4: Metal 3 |
+| Intel HD 4600 (Haswell) | In testing on the HP ProBook 650 G1: Metal 2 |
 
-## Two tools
+## What you need
 
-| | |
-|---|---|
-| `Golden_Build.tool` | Downloads macOS from Apple, builds every piece and puts the installer together. Then it rehearses the installation in a file. No disk is erased |
-| `Golden_USB.tool` | Puts the installer on a USB stick of 64 GB or more |
+- An Intel computer with macOS Tahoe 26.7.5
+- Xcode with its Metal toolchain (`xcodebuild -downloadComponent MetalToolchain`)
+- Python 3.14 from [python.org](https://www.python.org/downloads/macos/)
+- 200 GB free
+- A USB stick of 64 GB or more (it is erased)
 
-You need macOS Tahoe 26.7.5 on an Intel computer, Xcode with its Metal toolchain, Python 3.14 from python.org and 200 GB
-free. Everything is made inside the `Golden` folder: a new copy of
-`Golden` starts from nothing. A tool that stops goes on where it was.
+## Start
 
-On the EliteBook: press **F9**, choose the stick, then **Golden Installer**. In the Recovery, open **Install macOS Golden
-Gate**, choose the disk and click **Erase and Install**. The same installer runs from Terminal with
-`/Volumes/GoldenUSB/install`.
+1. Download `Golden-<version>.zip` from [Releases](https://github.com/chris1111/Golden/releases) and unzip it in a folder
+   whose path has no space.
+2. Open `Golden.app`, and leave it inside its folder. It is not notarized by Apple: if macOS blocks it, go to
+   **System Settings > Privacy & Security** and click **Open Anyway**.
 
-Golden installs on a **whole disk**, and erases it.
+`Golden_Build.tool` compiles the app again on your own Mac, if you prefer.
 
-> **Before you install:** have a disk for Golden alone. A new or blank disk needs no preparation, the installer formats it
-> itself (GUID, APFS). A disk that holds a macOS or Mac files is refused and shown greyed out: save what you need, then
-> erase the whole disk with Disk Utility (View > Show All Devices > APFS, GUID Partition Map).
+## The macOS installer
 
-## The installer
+Start the computer from the stick and choose **Golden Installer**. In the Recovery, open **Install macOS Golden Gate**,
+choose the disk and click **Erase and Install**.
 
 <div align="center">
 
@@ -64,34 +54,16 @@ Golden installs on a **whole disk**, and erases it.
 | ![Choose the disk](images/installer-disk.png) | ![Confirm](images/installer-confirm.png) |
 | ![Installing](images/installer-progress.png) | ![Installer Log](images/installer-log.png) |
 
+![Intel HD Graphics 620 with Metal 3 on macOS 27](images/desktop-graphics.png)
+
 </div>
 
-**Show Log** opens the installer log while it works. The logs of every installation are also kept on the stick, in one file:
-`logs/Golden-Install-Logs.zip`.
+Golden installs on a **whole disk**, and erases it. A disk with files on it is refused. Sound, Bluetooth and
+Wi-Fi kexts are turned off for the installation: set them up again in Post-Install.
 
-## What is here
-
-| Folder | |
-|---|---|
-| [`build`](build) | What the two tools run, with HAO's source and runtime (`build/source`) |
-| [`installer`](installer) | The installer window. `Golden_Build.tool` compiles it and puts it in a copy of Tahoe's Recovery |
-| [`recipes`](recipes) | Golden's own steps in HAO's build: the EFI and the graphics driver |
-| [`graphics`](graphics) | `Golden_Graphics.tool` prepares the Kaby Lake driver from your own Tahoe. `Golden_Check.tool` compares it with macOS 27 |
-| [`efi`](efi) | The OpenCore EFI of each computer, without serial numbers |
-| [`theme`](theme) | Draws the Golden theme for OpenCore |
-| [`tests`](tests) | Tests of the graphics tools |
-
-## Graphics
-
-macOS 27 has no Intel graphics driver. The tool takes the Kaby Lake one from **your own macOS Tahoe**, in a new folder on
-your Desktop. It only reads the system: no password, nothing installed. See [graphics](graphics/README.md).
-
-It covers the HD 615, HD 620 and HD 630 family of drivers. It draws on the HD 620 of the EliteBook (Metal 3); the HD 615 and HD 630 are not tested.
+The logs of every installation are kept on the stick, in `logs/Golden-Install-Logs.zip`.
 
 ## Safety
-
-HAO checks that every setting of its own OpenCore EFI has a recorded reason. Golden uses the EliteBook's EFI instead, so
-that check is skipped for it. The first builds start in verbose mode.
 
 macOS 27 on Intel needs System Integrity Protection lowered and Apple's signature checks relaxed. Use a separate disk,
 keep a backup, and do not use it for sensitive work.
@@ -99,18 +71,17 @@ keep a backup, and do not use it for sensitive work.
 ## Apple files
 
 This repository has no macOS file and no Apple graphics driver. Do not publish the `Golden-Graphics-KBL` folder the
-tool makes: it holds Apple's files, for your own use.
+build makes: it holds Apple's files, for your own use.
 
 ## Credits
 
-- chris1111 This Project
-- **[HAO](https://github.com/lythka/hao)** by lythka: macOS 27 on Intel, its build, installer and runtime, and the shared
-  cache cutter used here
+- chris1111, this project
+- **[HAO](https://github.com/lythka/hao)** by lythka: macOS 27 on Intel, its build, installer and runtime
 - **[VoodooInput](https://github.com/acidanthera/VoodooInput)** by Kishor Prins and contributors, and the author of the
-  vi-prod build, which made the desktop appear on a laptop
+  vi-prod build
 - **[Golden Gate — HAO](https://github.com/StefanAlMare/GoldenGate-HAO)** by StefanAlMare: research on HAO
-- **[OpenCore](https://github.com/acidanthera/OpenCorePkg)** by Acidanthera, and the authors of the kexts in [NOTICE](NOTICE.md)
+- **[OpenCore](https://github.com/acidanthera/OpenCorePkg)** by Acidanthera, and the authors in [NOTICE](NOTICE.md)
 - Claude (Anthropic)
 
-License: [MIT](LICENSE) for Golden's own files. The programs in `efi`, `graphics/hao` and
-`build/source` keep their own licenses.
+License: [MIT](LICENSE) for Golden's own files. The programs in `parts`, `graphics/hao` and `build/source` keep their own
+licenses.

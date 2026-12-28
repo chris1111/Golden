@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0
+
+- **Golden.app:** drop your own OpenCore EFI, choose PC or Laptop and the graphics, build, then make the USB stick. In 27
+  languages.
+- **Your EFI:** Golden works on a copy: it adds what macOS 27 needs, sets `ScanPolicy` 0 and turns off the sound,
+  Bluetooth and Wi-Fi kexts for the installation.
+- **Graphics:** Intel HD 620 (Kaby Lake), and Intel HD 4600 (Haswell), still in testing.
+- **Disks:** a disk with no file is offered, whatever its name and format.
+- **No EFI folder** of a particular computer is shipped any more.
+
 ## 0.1.0
 
 First version.

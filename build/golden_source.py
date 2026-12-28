@@ -1,10 +1,12 @@
-"""Golden's own changes to HAO's source: the EliteBook 840 G4's EFI and graphics driver, the name Golden, a guard that
+"""Golden's own changes to HAO's source: the user's EFI and graphics, the name Golden, a guard that
 never erases a disk holding another macOS, and a USB stick whose EFI partition is mounted with a second way."""
 import plistlib
 import secrets
 import shutil
 import uuid
 from pathlib import Path
+
+import golden_haswell
 
 NVRAM = '7C436110-AB2A-4BBB-A880-FE41995C9F82'
 ASSEMBLY = 'pipeline/assemblies/generic-26B131.json'
@@ -15,22 +17,99 @@ APFS = Path('/usr/standalone/i386/apfs.efi')     # Apple's APFS driver, from the
 GUARD = '''
 
 GOLDEN_VOLUMES = {'Golden', 'Golden - Data', 'Preboot', 'Recovery', 'VM', 'Update'}
+# what a system puts by itself on a volume that has no file of the user
+GOLDEN_JUNK = {'.DS_Store', '.Spotlight-V100', '.fseventsd', '.TemporaryItems', '.DocumentRevisions-V100', '.VolumeIcon.icns',
+               '.metadata_never_index', '.com.apple.timemachine.donotpresent', '.apdisk', 'System Volume Information',
+               '$RECYCLE.BIN', 'Desktop DB', 'Desktop DF'}
 
 
-def other_system(apfs, listing, name, stick=False):
-    """Golden: the volume that says disk NAME is in use (a macOS or the user's files), or None. Only an empty disk, a
-    Windows disk or Golden's own may be erased; as a USB STICK, any disk without a macOS."""
+def golden_empty(plist, device):
+    """Golden: True when the volume of DEVICE has no file, False when it has, None when it cannot be read. A volume
+    that is not mounted is mounted read-only, then unmounted."""
+    import os
+    import subprocess
+    mounted_here = False
+    try:
+        point = plist('diskutil', 'info', '-plist', device).get('MountPoint')
+        if not point:
+            subprocess.run(['diskutil', 'mount', 'readOnly', device], capture_output=True, timeout=120)
+            point = plist('diskutil', 'info', '-plist', device).get('MountPoint')
+            mounted_here = bool(point)
+        if not point:
+            return None
+        for name in os.listdir(point):
+            if name == '.Trashes':          # files put in the Trash are still files
+                errors = []
+                if any(f != '.DS_Store' and not f.startswith('._')
+                       for _, _, files in os.walk(os.path.join(point, name), onerror=errors.append) for f in files):
+                    return False
+                if errors:
+                    return None
+            elif name not in GOLDEN_JUNK and not name.startswith('._'):
+                return False
+        return True
+    except Exception:
+        return None
+    finally:
+        if mounted_here:
+            subprocess.run(['diskutil', 'unmount', device], capture_output=True, timeout=120)
+
+
+def golden_in_use(plist, apfs, listing, name):
+    """Golden: what says disk NAME may not be erased, or None. A disk with no file, whatever its name and format, may
+    be; so may Golden's own. A volume that cannot be read is never taken as empty."""
+    unreadable = 'a volume Golden cannot read'
+    stores = set()
+    for container in apfs.get('Containers', []):
+        here = [s['DeviceIdentifier'] for s in container.get('PhysicalStores', [])
+                if s['DeviceIdentifier'].startswith(name + 's') or s['DeviceIdentifier'] == name]
+        if not here:
+            continue
+        stores.update(here)
+        volumes = container.get('Volumes', [])
+        names = {v.get('Name') for v in volumes}
+        if 'Golden' in names and names <= GOLDEN_VOLUMES:
+            continue
+        for volume in sorted(volumes, key=lambda v: v.get('Name') in GOLDEN_VOLUMES):    # name the other one
+            if {'Preboot', 'Recovery', 'VM', 'Update'} & set(volume.get('Roles') or []):
+                continue
+            empty = golden_empty(plist, volume['DeviceIdentifier'])
+            if not empty:
+                return volume.get('Name') or unreadable
+    entry = next((d for d in listing.get('AllDisksAndPartitions', []) if d.get('DeviceIdentifier') == name), {})
+    parts = entry.get('Partitions', [])
+    for part in parts:
+        device, kind = part.get('DeviceIdentifier'), part.get('Content')
+        if kind in ('EFI', 'Microsoft Reserved', 'Apple_Boot'):
+            continue
+        if kind in ('Apple_APFS', 'Apple_APFS_ISC', 'Apple_APFS_Recovery'):
+            if device not in stores and kind == 'Apple_APFS':
+                return unreadable
+            continue
+        empty = golden_empty(plist, device)
+        if not empty:
+            return part.get('VolumeName') or unreadable
+    if not parts and name not in stores:        # no partition: a new disk, or one volume on the whole disk
+        info = plist('diskutil', 'info', '-plist', name)
+        if info.get('FilesystemType') or info.get('VolumeName'):
+            if not golden_empty(plist, name):
+                return info.get('VolumeName') or unreadable
+        elif (info.get('Content') or '') not in ('', 'GUID_partition_scheme', 'FDisk_partition_scheme',
+                                                 'Apple_partition_scheme'):
+            return unreadable
+    return None
+
+
+def other_system(plist, apfs, listing, name, stick=False):
+    """Golden: the volume that says disk NAME is in use, or None. To install: see golden_in_use. As a USB STICK: any
+    disk without a macOS."""
+    if not stick:
+        return golden_in_use(plist, apfs, listing, name)
     for container in apfs.get('Containers', []):
         if any(s['DeviceIdentifier'].startswith(name + 's') for s in container.get('PhysicalStores', [])):
             for volume in container.get('Volumes', []):
-                if stick and not {'System', 'Data'} & set(volume.get('Roles') or []):
-                    continue
-                if volume.get('Name') not in GOLDEN_VOLUMES or stick:
+                if {'System', 'Data'} & set(volume.get('Roles') or []):
                     return volume.get('Name') or 'a volume without a name'
-    for disk in [] if stick else listing.get('AllDisksAndPartitions', []):
-        for part in disk.get('Partitions', []) if disk.get('DeviceIdentifier') == name else []:
-            if part.get('Content') == 'Apple_HFS':
-                return part.get('VolumeName') or 'a Mac volume'
     return None
 '''
 
@@ -97,31 +176,31 @@ EDITS = {
         ("            'auxKCAtBoot=false'):", "            'auxKCAtBoot=false', '-v', 'keepsyms=1', 'debug=0x100'):"),),
     'tools/hao/src/disks.py': (
         ("POLICIES = ('external', 'internal')\n", "POLICIES = ('external', 'internal')\n" + GUARD),
-        ("        if not internal:\n            return 'not internal'\n        if removable:",
-         "        if not internal and info.get('BusProtocol') not in ('PCI-Express', 'PCI', 'SATA'):\n"
-         "            return 'not internal'\n"
-         "        if removable and info.get('BusProtocol') not in ('PCI-Express', 'PCI', 'SATA'):"),
+        # an internal disk or an external one (USB, Thunderbolt): the checks below are what protect the Mac disks
+        ("    if policy == 'internal':\n        if not internal:\n            return 'not internal'\n        if removable:\n"
+         "            return 'removable'\n        if info.get('BusProtocol') == 'USB':\n            return 'USB'\n",
+         "    if policy == 'internal':\n        pass    # Golden: internal and external disks\n"),
         ("    size = info.get('TotalSize') or info.get('Size') or 0\n    if size < minimum_bytes:",
-         "    try:\n        other = other_system(_plist(host, 'diskutil', 'apfs', 'list', '-plist'),\n"
+         "    try:\n        other = other_system(lambda *argv: _plist(host, *argv), _plist(host, 'diskutil', 'apfs', 'list', '-plist'),\n"
          "                             _plist(host, 'diskutil', 'list', '-plist', name), name, stick=policy == 'external')\n"
          "    except LP.PatchError:\n        return 'diskutil cannot say what is on it'\n"
          "    if other:\n"
-         "        return 'holds \"%s\": Golden never erases a disk with a macOS or Mac files on it' % other\n"
+         "        return 'holds \"%s\": Golden never erases a disk with files on it' % other\n"
          "    size = info.get('TotalSize') or info.get('Size') or 0\n    if size < minimum_bytes:")),
     'pipeline/stages/golden-image.py': (
         ("class DiskTarget(Target):", GUARD.strip('\n') + "\n\n\nclass DiskTarget(Target):"),
-        ("            if not internal:\n                return 'not internal'\n            if removable:",
-         "            if not internal and info.get('BusProtocol') not in ('PCI-Express', 'PCI', 'SATA'):\n"
-         "                return 'not internal'\n"
-         "            if removable and info.get('BusProtocol') not in ('PCI-Express', 'PCI', 'SATA'):"),
+        ("            if not internal:\n                return 'not internal'\n            if removable:\n"
+         "                return 'removable'\n            if info.get('BusProtocol') == 'USB':\n                return 'USB'\n",
+         "            pass    # Golden: internal and external disks\n"),
         ("            return 'holds the running system'\n        size = ",
          "            return 'holds the running system'\n"
-         "        other = other_system(plist('diskutil','apfs','list','-plist'),\n"
+         "        other = other_system(plist, plist('diskutil','apfs','list','-plist'),\n"
          "                             plist('diskutil','list','-plist',self.name), self.name)\n"
          "        if other:\n"
-         "            return 'holds \"%s\": Golden never erases a disk with a macOS or Mac files on it' % other\n"
+         "            return 'holds \"%s\": Golden never erases a disk with files on it' % other\n"
          "        size = ")),
     'tools/hao/src/stick.py': (
+        ('SCAN_POLICY = 0x00000801            # FILE_SYSTEM_LOCK | FS_NTFS (Basic Data partitions), no DEVICE_LOCK', "SCAN_POLICY = 0                     # Golden: the stick's menu shows every disk, as the computer's own EFI does"),
         ("BOOT_NAME, KIT_NAME = 'HAOBOOT', 'HAO'", "BOOT_NAME, KIT_NAME = 'GOLDENBOOT', 'GoldenUSB'"),
         ("RECOVERY_LABEL = 'hao Installer'", "RECOVERY_LABEL = 'Golden Installer'"),
         ("args='--kit \"$D/kit\" %(assembly)s", "args='--kit \"$D/kit\" --profile generic %(assembly)s"),
@@ -141,7 +220,7 @@ EDITS = {
         ("['diskutil', 'list', '-plist', 'internal', 'physical']", "['diskutil', 'list', '-plist', 'physical']"),
         ("On the Intel Mac: hold Option while it starts, choose EFI Boot, then in the '\n"
          "           'Recovery open Terminal and run /Volumes/HAO/install'",
-         "On the EliteBook: press F9 while it starts, choose the USB stick, then in the '\n"
+         "On the computer: open its boot menu, choose the USB stick, then in the '\n"
          "           'Recovery open Terminal and run /Volumes/GoldenUSB/install'")),
 }
 
@@ -211,8 +290,10 @@ def add_apfs(config, drivers, driver=APFS):
 
 def apply(top, lock, recipes, efi, graphics, build):
     """Put Golden's recipes, EFI (folder with EFI/OC) and GRAPHICS driver in the checkout TOP."""
+    golden_haswell.restore(top, EDITS)
     edit(top)
-    for recipe in sorted(p for p in recipes.iterdir() if (p / 'patch.json').is_file()):
+    for recipe in sorted(p for p in recipes.iterdir() if (p / 'patch.json').is_file()
+                         and p.name != golden_haswell.OTHER_RECIPE):
         copy_new(recipe, top / 'patches' / recipe.name)
         for script in (top / 'patches' / recipe.name).rglob('*.sh'):
             script.chmod(0o755)
@@ -220,14 +301,21 @@ def apply(top, lock, recipes, efi, graphics, build):
     for tool in ('golden_disks.py', 'golden_logs.py'):
         shutil.copyfile(recipes.parent / 'installer' / tool, top / 'tools/golden' / tool)
     store = top / 'store/inputs'
-    copy_new(graphics / 'System', store / 'golden-graphics-kbl/System')
+    if golden_haswell.HD4600:
+        golden_haswell.adapt(top)
+        golden_haswell.selectors(recipes / 'golden-haswell/src/metalold_selectors.m', store / 'golden-selectors')
+    else:
+        copy_new(graphics / 'System', store / 'golden-graphics-kbl/System')
     copy_new(efi / 'EFI', store / 'golden-efi/EFI')
     path = store / 'golden-efi/EFI/OC/config.plist'
     config = plistlib.loads(path.read_bytes())
     identity(config, build / 'identity.plist')
-    config['#Golden'] = 'HP EliteBook 840 G4'
+    config['#Golden'] = golden_haswell.LABEL
     add_apfs(config, path.parent / 'Drivers')
     path.write_bytes(plistlib.dumps(config, sort_keys=False))
     path.chmod(0o644)
-    add_row(top, lock, 'golden_graphics', 'golden-graphics-kbl', 'Kaby Lake graphics programs taken from this Mac\'s Tahoe')
+    if not golden_haswell.HD4600:
+        add_row(top, lock, 'golden_graphics', 'golden-graphics-kbl', 'Kaby Lake graphics programs taken from this Mac\'s Tahoe')
+    else:
+        add_row(top, lock, 'golden_selectors', 'golden-selectors', 'Metal functions the HD 4600 driver lacks')
     add_row(top, lock, 'golden_efi', 'golden-efi', 'OpenCore EFI of this computer')

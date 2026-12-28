@@ -487,8 +487,30 @@ static NSString *size(double bytes) { return [NSString stringWithFormat:@"%.1f G
     }
 }
 
+/* more than four disks: small cards on as many rows as needed, so that every disk is on the screen */
+- (void)drawManyDisks {
+    int count = (int)[disks count], per = count > 8 ? 6 : 4, total = (count + per - 1) / per;
+    double gap = 10, width = (WIDTH - 40 - (per - 1) * gap) / per, height = MIN(112, (250 - (total - 1) * gap) / total);
+    for (int i = 0; i < count; i++) {
+        int inRow = i / per == total - 1 ? count - (total - 1) * per : per;
+        double x = (WIDTH - inRow * width - (inRow - 1) * gap) / 2 + (i % per) * (width + gap);
+        double y = 254 + (i / per) * (height + gap), step = MIN(24, height / 4);
+        NSString *why = [self refusal:i];
+        NSRect box = NSMakeRect(x, y, width, height);
+        double alpha = why ? .4 : 1;
+        [self round:box by:10 fill:gray(1, i == chosen ? .16 : .06) line:i == chosen ? rgb(0xe6d9c2) : nil];
+        NSRect line = NSMakeRect(x + 4, 0, width - 8, step);
+        [self text:[self nameOf:i] at:y + 6 size:12 bold:YES color:gray(1, alpha) in:line];
+        [self text:size([[[disks objectAtIndex:i] objectForKey:@"size"] doubleValue]) at:y + 6 + step size:11 bold:NO color:gray(1, alpha * .8) in:line];
+        line.size.height = MAX(14, height - 8 - 2 * step);
+        [self text:why ? why : [[disks objectAtIndex:i] objectForKey:@"holds"] at:y + 6 + 2 * step size:11 bold:NO color:gray(1, alpha * .8) in:line];
+        if (!why) [self place:box name:[NSString stringWithFormat:@"%d", i]];
+    }
+}
+
 - (void)drawDisks {
     int count = (int)[disks count];
+    if (count > 4) { [self drawManyDisks]; return; }
     double width = 176, gap = 14, x = (WIDTH - count * width - (count - 1) * gap) / 2, y = 268;
     for (int i = 0; i < count; i++, x += width + gap) {
         NSString *why = [self refusal:i];
@@ -519,7 +541,7 @@ static NSString *size(double bytes) { return [NSString stringWithFormat:@"%.1f G
         for (NSUInteger i = 0; i < [disks count]; i++) any |= ![self refusal:i];
         NSString *power = [self power];
         [self center:any ? @"Select the disk where you want to install macOS." : @"No disk here can be erased." at:203 size:14 bold:NO alpha:.85];
-        [self center:power ? power : any ? @"Everything on it will be erased." : @"Golden never erases a disk with a macOS or Mac files on it."
+        [self center:power ? power : any ? @"Everything on it will be erased." : @"Golden never erases a disk with files on it."
                   at:224 size:14 bold:NO alpha:.85];
         [self drawDisks];
         [self buttons:[NSArray arrayWithObjects:@"Quit", any ? @"Install" : @"Look Again", nil] main:any ? @"Install" : @"Look Again"
@@ -559,7 +581,7 @@ static NSString *size(double bytes) { return [NSString stringWithFormat:@"%.1f G
         [self buttons:[NSArray arrayWithObject:@"Show Log"] main:nil enabled:YES at:HEIGHT - 60];
     } else if (page == DONE) {
         [self center:@"macOS Golden Gate is installed" at:286 size:25 bold:YES alpha:1];
-        [self center:[NSString stringWithFormat:@"Restarting in %d seconds. Press F9 and choose “%@”.", (countdown + 1) / 2, [self nameOf:chosen]]
+        [self center:[NSString stringWithFormat:@"Restarting in %d seconds. In the boot menu, choose “%@”.", (countdown + 1) / 2, [self nameOf:chosen]]
                   at:326 size:14 bold:NO alpha:.85];
         [self buttons:[NSArray arrayWithObjects:@"Quit", @"Restart", nil] main:@"Restart" enabled:YES at:HEIGHT - 60];
     } else if (page == FAILED) {
