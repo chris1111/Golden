@@ -1,0 +1,22 @@
+--- a/VoodooInput/VoodooInput.cpp
++++ b/VoodooInput/VoodooInput.cpp
+@@ -15,4 +15,5 @@
+ 
+ #include "libkern/version.h"
++#include <pexpert/pexpert.h>
+ 
+ #define super IOService
+@@ -228,4 +229,13 @@
+ 
+ int VoodooInputGetProductId() {
++    // Use the same optional product override for the trackpad and actuator.
++    int product = 0;
++    if (PE_parse_boot_argn("vi-prod", &product, sizeof(product))) {
++        if (product == 1)
++            return kVoodooInputProductMacbookAir10_1;
++        if (product == 2)
++            return kVoodooInputProductMacbook8_1;
++    }
++
+     if (version_major >= kVoodooInputVersionMonterey) {
+         return kVoodooInputProductMacbookAir10_1;

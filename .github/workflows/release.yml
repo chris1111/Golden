@@ -1,0 +1,84 @@
+# Changing VERSION on main tests Golden and publishes its release, with CHANGELOG.md's section as the notes.
+name: release
+
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check the version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(tr -d '\r\n' < VERSION)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::VERSION is '$version', not like 0.1.0"; exit 1; }
+          awk -v v="$version" '/^## /{on=($2==v);next} on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md" || { echo "::error::CHANGELOG.md has no '## $version' section"; exit 1; }
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "::error::release v$version exists already: change VERSION"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Test the graphics tools
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q cryptography
+          "$RUNNER_TEMP/venv/bin/python" -W ignore -m unittest discover -s tests
+
+      - name: Check each EFI
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/oc.zip" https://github.com/acidanthera/OpenCorePkg/releases/download/1.0.8/OpenCore-1.0.8-RELEASE.zip
+          echo "2011e8b7216ecb2645d97ea710df965947edd406846e92050b9bc4190be6d27b  $RUNNER_TEMP/oc.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/oc.zip" -d "$RUNNER_TEMP/oc"
+          check="$RUNNER_TEMP/oc/Utilities/ocvalidate/ocvalidate.linux"
+          chmod +x "$check"
+          for config in efi/*/EFI/OC/config.plist; do
+            "$check" "$config"
+            python3 tests/check_efi.py "$config"
+          done
+
+      - name: Package
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          find . -name __pycache__ -type d -prune -exec rm -r {} +
+          mkdir -p "$RUNNER_TEMP/out/Golden-Graphics"
+          cp -R graphics/. "$RUNNER_TEMP/out/Golden-Graphics/"
+          chmod +x "$RUNNER_TEMP"/out/Golden-Graphics/*.tool
+          (cd "$RUNNER_TEMP/out" && zip -qr "Golden-Graphics-$VERSION.zip" Golden-Graphics)
+          for folder in efi/*/; do
+            name="$(basename "$folder")"
+            (cd "$folder" && zip -qr "$RUNNER_TEMP/out/Golden-EFI-$name-$VERSION.zip" EFI)
+          done
+          (cd "$RUNNER_TEMP/out" && sha256sum ./*.zip | sed 's# \./# #' > SHA256SUMS && cat SHA256SUMS)
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          early=()
+          [[ "$VERSION" == 0.* ]] && early=(--prerelease)
+          gh release create "v$VERSION" "$RUNNER_TEMP"/out/*.zip "$RUNNER_TEMP/out/SHA256SUMS" \
+            --target "$GITHUB_SHA" --title "Golden $VERSION" --notes-file "$RUNNER_TEMP/notes.md" "${early[@]}"

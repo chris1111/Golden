@@ -1,0 +1,163 @@
+[
+ {
+  "row": "python_x86_64",
+  "title": "python_x86_64",
+  "file": "cpython-3.12.14+20260924-x86_64-apple-darwin-install_only.tar.gz",
+  "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20260924/cpython-3.12.14%2B20260924-x86_64-apple-darwin-install_only.tar.gz",
+  "sha256": "0d6a4a299908123f00bc844df737603f047ff9eba14fda6cad83f3cf3cb3a2af"
+ },
+ {
+  "row": "python_arm64",
+  "title": "python_arm64",
+  "file": "cpython-3.12.14+20260924-aarch64-apple-darwin-install_only.tar.gz",
+  "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20260924/cpython-3.12.14%2B20260924-aarch64-apple-darwin-install_only.tar.gz",
+  "sha256": "9763f43db2481a6af36af82ec40302aab7a73632f880129d07a6e81aec846277"
+ },
+ {
+  "row": "opencore_release",
+  "title": "opencore_release",
+  "file": "OpenCore-1.0.5-RELEASE.zip",
+  "url": "https://github.com/acidanthera/OpenCorePkg/releases/download/1.0.5/OpenCore-1.0.5-RELEASE.zip",
+  "sha256": "2608743afe81001114a85b6fba6555edbc43813b82538e1f70220aeb0662d8be"
+ },
+ {
+  "row": "ipsw_tool",
+  "title": "ipsw_tool",
+  "file": "ipsw_3.1.737_macOS_universal.tar.gz",
+  "url": "https://github.com/blacktop/ipsw/releases/download/v3.1.737/ipsw_3.1.737_macOS_universal.tar.gz",
+  "sha256": "a871dfbd55fef19dd433bb46964460c97fa9eeb4ee7ec8c5c29934209dc79c6e"
+ },
+ {
+  "row": "ocbinarydata_hfsplus",
+  "title": "ocbinarydata_hfsplus",
+  "file": "HfsPlus.efi",
+  "url": "https://raw.githubusercontent.com/acidanthera/OcBinaryData/c2a98980d30e39a571a2843ab26aa8d2b9188094/Drivers/HfsPlus.efi",
+  "sha256": "a55b5fff36578864ba6792c4c6369c71f6f35b61dd5a853ddf8583cd36c31d8f"
+ },
+ {
+  "row": "virtualsmc_release",
+  "title": "virtualsmc_release",
+  "file": "VirtualSMC-1.3.8-RELEASE.zip",
+  "url": "https://github.com/acidanthera/VirtualSMC/releases/download/1.3.8/VirtualSMC-1.3.8-RELEASE.zip",
+  "sha256": "2e29a8aaf91b4eb0bcdf5913ed17e70f5cf76531122acd4132eff7813a54de8b"
+ },
+ {
+  "row": "python_site_certifi",
+  "title": "python_site_certifi",
+  "file": "certifi-2026.10.18-py3-none-any.whl",
+  "url": "https://files.pythonhosted.org/packages/08/ba/95dd616042484f7c83a06974388b37b837732740ee70bc5dc715b5fcd55a/certifi-2026.10.18-py3-none-any.whl",
+  "sha256": "73191c47aaa79da394e8fee2dbc2ec827432cab56311122c9e47abf79e390f62"
+ },
+ {
+  "row": "python_site_charset_normalizer",
+  "title": "python_site_charset_normalizer",
+  "file": "charset_normalizer-3.5.2-cp312-cp312-macosx_10_13_universal2.whl",
+  "url": "https://files.pythonhosted.org/packages/e7/c8/693809898870237d82785a03f3b2b58fe4c9f14669f84a7d4e623c92a59e/charset_normalizer-3.5.2-cp312-cp312-macosx_10_13_universal2.whl",
+  "sha256": "ed2a239c0ea213acc1908150a3037257083c7c083128f1a4cec2ec4b97dca491"
+ },
+ {
+  "row": "python_site_idna",
+  "title": "python_site_idna",
+  "file": "idna-3.20-py3-none-any.whl",
+  "url": "https://files.pythonhosted.org/packages/58/a2/bb081bab032533a855d44de1d56f8e8426114ff1ba5d1f07a438a0a654f8/idna-3.20-py3-none-any.whl",
+  "sha256": "ab7ae7122974553370f0bdb919e1a960b2cd1bc1ef0276416d896db81c14582c"
+ },
+ {
+  "row": "python_site_markdown2",
+  "title": "python_site_markdown2",
+  "file": "markdown2-2.5.5-py3-none-any.whl",
+  "url": "https://files.pythonhosted.org/packages/43/af/4b3891eb0a49d6cfd5cbf3e9bf514c943afc2b0f13e2c57cc57cd88ecc21/markdown2-2.5.5-py3-none-any.whl",
+  "sha256": "be798587e09d1f52d2e4d96a649c4b82a778c75f9929aad52a2c95747fa26941"
+ },
+ {
+  "row": "python_site_packaging",
+  "title": "python_site_packaging",
+  "file": "packaging-26.3-py3-none-any.whl",
+  "url": "https://files.pythonhosted.org/packages/63/34/ba1c580383c9eada3711951fef0795c80b829a078d72188184bcab9dd527/packaging-26.3-py3-none-any.whl",
+  "sha256": "d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c"
+ },
+ {
+  "row": "python_site_py_applescript",
+  "title": "python_site_py_applescript",
+  "file": "py_applescript-1.0.3-py3-none-any.whl",
+  "url": "https://files.pythonhosted.org/packages/9b/f6/fed1fb7eb1603ad50accbb5c4e1f0c5f8f7d164acd2619f062d20c2a7858/py_applescript-1.0.3-py3-none-any.whl",
+  "sha256": "eb21dfc6e845a40be602372a5c3d6317f7ad3c999c2c355a00d1a19bdb1d57c0"
+ },
+ {
+  "row": "python_site_py_sip_xnu",
+  "title": "python_site_py_sip_xnu",
+  "file": "py_sip_xnu-1.0.4-py3-none-any.whl",
+  "url": "https://files.pythonhosted.org/packages/69/4e/d29c149199d98e79089f63dcf740f0dea44cf78e982b4e215fe710203e50/py_sip_xnu-1.0.4-py3-none-any.whl",
+  "sha256": "2db9f1697bf737e1d6b1b2d59e8fce6cecbe3d701133f929cdd06dd33221c904"
+ },
+ {
+  "row": "python_site_pyobjc_core",
+  "title": "python_site_pyobjc_core",
+  "file": "pyobjc_core-12.2.2-cp312-cp312-macosx_10_13_universal2.whl",
+  "url": "https://files.pythonhosted.org/packages/86/b2/bbf7f049880ab40d110e66f25122342a1f6c98d6fe3c59bb98985503c660/pyobjc_core-12.2.2-cp312-cp312-macosx_10_13_universal2.whl",
+  "sha256": "122e6ad302a2abf5d4d4adb0156db751600ddf2768441696cba17b31323085e7"
+ },
+ {
+  "row": "python_site_pyobjc_framework_applescriptkit",
+  "title": "python_site_pyobjc_framework_applescriptkit",
+  "file": "pyobjc_framework_applescriptkit-12.2.2-py2.py3-none-any.whl",
+  "url": "https://files.pythonhosted.org/packages/d3/d3/648c25c045c10404b91dd670943574bee5f4d1e8c41c7917f4ec7c990b32/pyobjc_framework_applescriptkit-12.2.2-py2.py3-none-any.whl",
+  "sha256": "73bf591f02c33d50ee72e876de9afe767c5a35776ac0777e567bb24a0fb08d26"
+ },
+ {
+  "row": "python_site_pyobjc_framework_applescriptobjc",
+  "title": "python_site_pyobjc_framework_applescriptobjc",
+  "file": "pyobjc_framework_applescriptobjc-12.2.2-py2.py3-none-any.whl",
+  "url": "https://files.pythonhosted.org/packages/1a/44/a15a313c94d2e0f1793a71783120d0c1d5cf9d5f8e2a6c3f15f682b63cb1/pyobjc_framework_applescriptobjc-12.2.2-py2.py3-none-any.whl",
+  "sha256": "862e3f31d3c1a955326b8f7556194ce6a7703246eec93aacc73892d5860df59e"
+ },
+ {
+  "row": "python_site_pyobjc_framework_cocoa",
+  "title": "python_site_pyobjc_framework_cocoa",
+  "file": "pyobjc_framework_cocoa-12.2.2-cp312-cp312-macosx_10_13_universal2.whl",
+  "url": "https://files.pythonhosted.org/packages/fd/2f/b67e73d8bc367e03fe7861cd9c49fff9dcfa6db83bc0630c0adcfb25b7fa/pyobjc_framework_cocoa-12.2.2-cp312-cp312-macosx_10_13_universal2.whl",
+  "sha256": "e106f395531e67694376b0f1184612cbeea3ec8b9bf56b55ef41d026171d2a2d"
+ },
+ {
+  "row": "python_site_requests",
+  "title": "python_site_requests",
+  "file": "requests-2.34.2-py3-none-any.whl",
+  "url": "https://files.pythonhosted.org/packages/a0/f4/c67b0b3f1b9245e8d266f0f112c500d50e5b4e83cb6f3b71b6528104182a/requests-2.34.2-py3-none-any.whl",
+  "sha256": "2a0d60c172f83ac6ab31e4554906c0f3b3588d37b5cb939b1c061f4907e278e0"
+ },
+ {
+  "row": "python_site_urllib3",
+  "title": "python_site_urllib3",
+  "file": "urllib3-2.8.0-py3-none-any.whl",
+  "url": "https://files.pythonhosted.org/packages/92/9d/c4e665119135114480843e7ab388fa94d8480650450e6f8e26b70d323a4c/urllib3-2.8.0-py3-none-any.whl",
+  "sha256": "0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3"
+ },
+ {
+  "row": "kdk",
+  "title": "Tahoe Kernel Debug Kit",
+  "file": "Kernel_Debug_Kit_26.7.3_build_25G342.dmg",
+  "url": "https://github.com/dortania/KdkSupportPkg/releases/download/25G342/Kernel_Debug_Kit_26.7.3_build_25G342.dmg",
+  "sha256": "219f27c7e039b6ab3426496e0d5852d55a31d00b3d3984d855cba04377c5dba0"
+ },
+ {
+  "row": "installer",
+  "title": "macOS Tahoe 26.7.3 (25G342)",
+  "file": "InstallAssistant.pkg",
+  "url": "https://swcdn.apple.com/content/downloads/02/21/142-54128-A_OWMUBNYT6S/xlorkwl2msc8dgn34ayr8dk2jm8xka68z3/InstallAssistant.pkg",
+  "sha256": "3d9551b7a18c1fa2f86e7002a132ec3db34d7915fa842cb1e890480b51be4ef3"
+ },
+ {
+  "row": "ipsw_27_0",
+  "title": "macOS 27.2.1 (26B131)",
+  "file": "UniversalMac_27.2.1_26B131_Restore.ipsw",
+  "url": "https://updates.cdn-apple.com/2026FallFCS/c202a724-db7e-4d56-917b-110aa0226507/UniversalMac_27.2.1_26B131_Restore.ipsw",
+  "sha256": "233e85a09887579d47d0b195e7db72be7f204261059c6946f719acf6b300814f"
+ },
+ {
+  "row": "psp_2.0.5",
+  "title": "Patcher support files",
+  "file": "Universal-Binaries.dmg",
+  "url": "https://github.com/dortania/PatcherSupportPkg/releases/download/2.0.5/Universal-Binaries.dmg",
+  "sha256": "1c290781bc726759ff37a110ffcb7182a6c6fd3d8ebce112d134d482c8de52a3"
+ }
+]
