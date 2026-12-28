@@ -104,7 +104,7 @@ tool makes: it holds Apple's files, for your own use.
 ## Credits
 
 - chris1111 This Project
-- - **[HAO](https://github.com/lythka/hao)** by lythka: macOS 27 on Intel, its build, installer and runtime, and the shared
+- **[HAO](https://github.com/lythka/hao)** by lythka: macOS 27 on Intel, its build, installer and runtime, and the shared
   cache cutter used here
 - **[VoodooInput](https://github.com/acidanthera/VoodooInput)** by Kishor Prins and contributors, and the author of the
   vi-prod build, which made the desktop appear on a laptop
