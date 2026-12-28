@@ -1,10 +1,11 @@
 <div align="center">
 
-![The Golden app](images/golden-app.png)
-
 # Golden
 
 **macOS 27 Golden Gate on your Intel computer, from your own OpenCore EFI.**
+
+![The Golden app](images/golden-app.png)
+
 
 </div>
 
