@@ -2,7 +2,7 @@
 
 # Golden
 
-**[Download the release](https://github.com/chris1111/Golden/releases)** · **[Web page](https://chris1111.github.io/Golden/)**
+**[Download the release](https://github.com/chris1111/Golden/releases)** · **[🔍Web page](https://chris1111.github.io/Golden/)**
 
 **macOS 27 Golden Gate on your Intel computer, from your own OpenCore EFI.**
 
