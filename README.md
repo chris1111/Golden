@@ -87,6 +87,8 @@ build makes: it holds Apple's files, for your own use.
   vi-prod build
 - **[Golden Gate — HAO](https://github.com/StefanAlMare/GoldenGate-HAO)** by StefanAlMare: research on HAO
 - **[OpenCore](https://github.com/acidanthera/OpenCorePkg)** by Acidanthera, and the authors in [NOTICE](NOTICE.md)
+- **[OpenCore Legacy Patcher](https://github.com/dortania/OpenCore-Legacy-Patcher)** by Dortania: the Intel HD 4600 graphics files
+  and support packages; AMFIPass by Dhinak G
 - Claude (Anthropic)
 
 License: [MIT](LICENSE) for Golden's own files. The programs in `parts`, `graphics/hao` and `build/source` keep their own
