@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+
+- **Fix:** the `recipes` folder was missing from the release, so the build stopped at "Golden".
+
 ## 0.2.1
 
 - **Golden.app:** new app icon.

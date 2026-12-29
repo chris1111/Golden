@@ -1,0 +1,9 @@
+{
+ "revision": 1,
+ "pack": "generic",
+ "stage": "oclp-hook",
+ "inputs": ["golden_efi", "golden_selectors"],
+ "status": "experiment",
+ "validated": false,
+ "requires": {"os": ["26B131"], "donor": ["25G342"], "cpu": "any", "gpu": "any", "firmware": "any"}
+}
