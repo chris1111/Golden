@@ -217,6 +217,7 @@ EDITS = {
          "    (Path(parts[KIT_NAME][1]) / '.metadata_never_index').touch()      # Golden: no Spotlight on the stick\n"
          "    (Path(parts[KIT_NAME][1]) / BUILD_DIR).mkdir(exist_ok=True)\n")),
     'tools/hao/src/installer.py': (
+        ('macOS asks for your password (once, for that step only)', 'Golden uses the password given at the start'),
         ("['diskutil', 'list', '-plist', 'internal', 'physical']", "['diskutil', 'list', '-plist', 'physical']"),
         ("On the Intel Mac: hold Option while it starts, choose EFI Boot, then in the '\n"
          "           'Recovery open Terminal and run /Volumes/HAO/install'",
@@ -284,8 +285,14 @@ def add_apfs(config, drivers, driver=APFS):
         raise Stop('%s is missing: build Golden on a Mac with an Intel macOS' % driver)
     shutil.copyfile(driver, drivers / 'apfs.efi')
     listed = config['UEFI']['Drivers']
-    if not any(entry.get('Path') == 'apfs.efi' for entry in listed):
-        listed.append(dict(Arguments='', Comment='APFS', Enabled=True, LoadEarly=False, Path='apfs.efi'))
+    apfs = next((entry for entry in listed if isinstance(entry, dict) and entry.get('Path') == 'apfs.efi'), None)
+    if apfs is None:
+        apfs = dict(Arguments='', Comment='APFS', Enabled=True, LoadEarly=False, Path='apfs.efi')
+        listed.append(apfs)
+    for other in listed:                        # an OpenCore that has more keys per driver wants them on every one
+        if isinstance(other, dict) and other is not apfs:
+            for key, value in other.items():    # also for an apfs.efi entry that was already in the EFI without them
+                apfs.setdefault(key, value)
 
 
 def apply(top, lock, recipes, efi, graphics, build):

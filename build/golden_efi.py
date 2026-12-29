@@ -26,7 +26,7 @@ NOT_FOR_INSTALL = (                                 # sound, Bluetooth and Wi-Fi
     'BrcmFirmwareData', 'BrcmFirmwareRepo', 'BrcmBluetoothInjector', 'BrcmSmartPatch', 'IntelBluetoothFirmware',
     'IntelBluetoothInjector', 'IntelBTPatcher', 'Ath3kBT', 'Ath3kBTInjector',
     'itlwm', 'AirportBrcmFixup', 'IO80211FamilyLegacy', 'IOSkywalkFamily', 'WiFiAirPortBrcm', 'AirPortAtheros40',
-    'SimpleBCM')
+    'SimpleBCM', 'macOS-RTL-WIFI', 'RtWlanU', 'RtWlanU1827', 'MTKWiFiProbe', 'MTUSBLegacy', 'RT2870USBWirelessDriver')
 INPUT_KEXTS = ('VoodooPS2Controller.kext', 'VoodooI2C.kext', 'VoodooRMI.kext', 'VoodooSMBus.kext')
 
 

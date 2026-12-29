@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.3
+
+- **Fix:** the Intel HD 620 graphics driver is made from the Tahoe that Golden downloads (26.7.3), not from the Mac
+  that runs the build: the same files for everyone.
+- **Password:** asked once, at the start of the build and of the USB stick.
+- **Your EFI:** the Realtek and MediaTek Wi-Fi kexts are also turned off for the installation. Security settings are
+  not touched.
+- **Fix:** the APFS driver added to your EFI has every key your other drivers have (`HideVerbose`), so ocvalidate
+  passes.
+- **Release:** the notes list the commits, and only the latest release is kept.
+
 ## 0.2.2
 
 - **Fix:** the `recipes` folder was missing from the release, so the build stopped at "Golden".

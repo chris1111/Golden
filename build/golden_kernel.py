@@ -172,7 +172,7 @@ class Kernel:
         self.run('codesign', '-s', '-', '-f', tools / 'kcbuilder.dylib')
         self.python('patches/darwin27-kernel/src/kmutil_builder.py', tools / 'kmutil', '@executable_path/kcbuilder.dylib')
         self.run('codesign', '-s', '-', '-f', tools / 'kmutil')
-        print('      Your password, to link the kernel (inside its own disk image):', flush=True)
+        print('      Linking the kernel (inside its own disk image)...', flush=True)
         with open(self.logs / 'link.txt', 'a') as log:
             code = subprocess.run(['sudo', '-p', '      Password: ', sys.executable, '-I', '-B',
                                    str(HERE / 'golden_link.py'), str(self.root), str(tools), str(os.getuid()),

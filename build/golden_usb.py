@@ -19,6 +19,7 @@ import golden_app
 import golden_build
 import golden_haswell
 import golden_source
+import golden_sudo
 
 STICK = Path('/Volumes/GoldenUSB')
 BOOT = Path('/Volumes/GOLDENBOOT')
@@ -291,6 +292,11 @@ def main(arguments=()):
         if not ready(root):
             print('NOT READY: build the installer first.')
             return 1
+    try:
+        golden_sudo.ask()          # the password now, once for the whole stick
+    except golden_sudo.Stop as error:
+        print(error)
+        return 1
     try:
         state = json.loads((build / 'kit-ready.json').read_text())
     except (OSError, ValueError):

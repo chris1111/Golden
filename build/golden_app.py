@@ -122,7 +122,7 @@ def make(image, out, log, say):
         try:
             if not (volume / 'System/Installation/CDIS').is_dir():
                 raise Stop('the Recovery image has no %s volume' % VOLUME)
-            say('      Your password, to put the installer in the Recovery image (nothing else is changed):')
+            say('      Putting the installer in the Recovery image (nothing else is changed)...')
             code = subprocess.run(['sudo', '-p', '      Password: ', sys.executable, '-I', '-B',
                                    str(HERE / 'golden_recovery.py'), str(volume), str(app)], stdout=log,
                                   stderr=subprocess.STDOUT).returncode

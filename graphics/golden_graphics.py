@@ -1,4 +1,5 @@
-"""Golden Graphics: gets the Intel Kaby Lake graphics driver of this Mac's Tahoe ready for macOS 27.
+"""Golden Graphics: gets the Intel Kaby Lake graphics driver of a Tahoe ready for macOS 27.
+Golden Build gives it the Tahoe it downloads (--root), so the driver is the same for everyone.
 
 macOS 27 has no Intel graphics driver, and Tahoe keeps the main program of the Kaby Lake Metal driver only inside
 its shared cache. This tool copies Tahoe's Kaby Lake graphics bundles, takes the programs that live only in the cache

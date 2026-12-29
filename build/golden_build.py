@@ -3,6 +3,7 @@ the USB installer needs. No disk is erased and nothing is installed. A step alre
 import hashlib
 import json
 import os
+import platform
 import plistlib
 import re
 import shutil
@@ -18,6 +19,7 @@ import golden_kernel
 import golden_pieces
 import golden_prepare
 import golden_source
+import golden_sudo
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
@@ -25,7 +27,7 @@ KBL = 'Golden-Graphics-KBL'
 METAL = 'System/Library/Extensions/AppleIntelKBLGraphicsMTLDriver.bundle/Contents/MacOS/AppleIntelKBLGraphicsMTLDriver'
 GB = 10**9
 # the files the installer is not made from
-APART = ('golden_usb.py', 'golden_launch.py', 'golden_manager.m', 'changes.txt')
+APART = ('golden_usb.py', 'golden_launch.py', 'golden_manager.m', 'golden_sudo.py', 'changes.txt')
 
 
 class Failed(Exception):
@@ -67,6 +69,12 @@ def find(root, name, marker):
         if (base / name / marker).exists():
             return base / name
     return None
+
+
+def tahoe_downloaded():
+    """(version, build) of the Tahoe Golden downloads."""
+    row = next(x for x in json.loads((HERE / 'downloads.json').read_text()) if x['row'] == 'installer')
+    return re.search(r'Tahoe ([\d.]+) \((\w+)\)', row['title']).groups()
 
 
 def own_efi(root):
@@ -134,14 +142,37 @@ class Build:
         if golden_haswell.HD4600:          # its files come from OCLP, after HAO's source (step "golden")
             self.driver = None
             return 'ready'
+        version, build = tahoe_downloaded()
         self.driver = find(self.root, KBL, 'golden-graphics.json')
         if self.driver and (self.driver / METAL).is_file():
-            return 'ready'
+            # only a driver made from the downloaded Tahoe is kept: one made from the Mac's own system is made again
+            if json.loads((self.driver / 'golden-graphics.json').read_text()).get('from') == build:
+                return 'ready'
+        # the files are signed and loaded as a check by this Mac
+        need(None if platform.mac_ver()[0].startswith('26.') else 'the HD 620 driver is made on a Mac with macOS Tahoe')
         self.driver = self.root / KBL
         if self.driver.exists():
             self.driver.rename(self.root / (KBL + time.strftime('-old-%Y%m%d-%H%M%S')))
-        code = self.run('graphics', sys.executable, '-I', '-B', REPO / 'graphics/golden_graphics.py', '--out', self.driver)
+        code = self.run('graphics', sys.executable, '-I', '-B', REPO / 'graphics/golden_graphics.py',
+                        '--root', self.tahoe(version, build), '--out', self.driver)
         need('the driver is not ready' if code or not (self.driver / METAL).is_file() else None)
+        manifest = self.driver / 'golden-graphics.json'
+        manifest.write_text(json.dumps(dict(json.loads(manifest.read_text()), **{'from': build}), indent=1) + '\n')
+
+    def tahoe(self, version, build):
+        """The downloaded Tahoe as golden_graphics.py reads a system: its version, extensions and shared cache.
+        The same files for everyone, whatever the Mac that runs the build."""
+        root = self.build / 'tahoe'
+        if root.exists():
+            shutil.rmtree(root)          # the links are removed, not what they point to
+        library = root / 'System/Library'
+        (library / 'CoreServices').mkdir(parents=True)
+        (library / 'CoreServices/SystemVersion.plist').write_bytes(
+            plistlib.dumps({'ProductVersion': version, 'ProductBuildVersion': build}))
+        extensions = self.shop.row('tahoe_extensions_donors')[2] / 'payload/extensions/System/Library/Extensions'
+        (library / 'Extensions').symlink_to(extensions)
+        (library / 'dyld').symlink_to(self.shop.row('tahoe_os_cache_x86_64h')[2].parent)
+        return root
 
     def source(self):
         shop = self.shop
@@ -236,7 +267,7 @@ class Build:
             self.free(120 * GB if mode == 'full' else 70 * GB, 'the rehearsal')
             say('      %s, in a file of Golden-Build. No disk is erased, this Mac is not changed.' % (
                 'The whole installation' if mode == 'full' else 'The longest step of the installation'))
-            say('      Your password, then it takes a while:')
+            say('      It takes a while...')
             with open(self.logs / 'rehearsal.txt', 'w') as log:
                 code = subprocess.run(['sudo', '-p', '      Password: ', self.kit / 'share/py-x86_64/bin/python3.12', '-I', '-B',
                                        HERE / 'golden_rehearsal.py', self.kit / 'share', local, mode, str(os.getuid()),
@@ -284,8 +315,10 @@ class Build:
                                   env=env, stdout=log, stderr=subprocess.STDOUT).returncode
 
 
-STEPS = (('Downloads', 'downloads'), ('HAO\'s small libraries', 'pieces'), ('HD 4600 (OCLP)' if golden_haswell.HD4600 else 'HD 620 graphics driver', 'graphics'),
-         ('HAO\'s source', 'source'), ('Apple\'s files', 'apple'), ('macOS 27 kernel', 'kernel'),
+STEPS = (('Downloads', 'downloads'), ('HAO\'s small libraries', 'pieces'),
+         ('HAO\'s source', 'source'), ('Apple\'s files', 'apple'),
+         ('HD 4600 (OCLP)' if golden_haswell.HD4600 else 'HD 620 graphics driver', 'graphics'),   # after Apple's files
+         ('macOS 27 kernel', 'kernel'),
          ('Your EFI and graphics', 'golden'), ('Installer window', 'window'), ('Installer', 'installer'),
          ('Rehearsal', 'rehearsal'))
 
@@ -305,6 +338,11 @@ def main(alone=True):
     missing = xcode()
     if missing:
         say(missing)
+        return 1
+    try:
+        golden_sudo.ask()          # the password now, not in the middle of hours of work
+    except golden_sudo.Stop as error:
+        say(str(error))
         return 1
     # Everything is made in this copy of Golden: a new copy starts from nothing, nothing is taken from another folder.
     root = REPO
