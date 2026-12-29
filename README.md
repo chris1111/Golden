@@ -19,6 +19,7 @@ on Intel processors. Golden adds an app, the Intel graphics drivers, its own ins
 ## The app
 
 1. Drop your own EFI (it must already start macOS on that computer). It is only read.
+- It must be a functional EFI on a Tahoe 26.
 2. Choose **PC** or **Laptop**, and the graphics.
 3. Click **Build**.
 4. Click **Make USB stick...**
