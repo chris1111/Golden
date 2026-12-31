@@ -48,19 +48,39 @@ def python_path():
     return '%s:%s' % (Path(sys.executable).parent, os.environ['PATH'])
 
 
+METAL_TOOLS = ('metal', 'metallib', 'metal-as', 'metal-objdump')
+
+
 def xcode():
-    """What is missing in Xcode, or None. HAO checks this too, but only when the USB stick is made."""
+    """What is missing in Xcode, or None. HAO checks this too, but only when the USB stick is made. For the HD 4600,
+    Apple's Metal toolchain (a component of its own since Xcode 26) is checked tool by tool and downloaded if missing."""
     def answers(*command):
         try:
             return subprocess.run(command, capture_output=True).returncode == 0
         except OSError:
             return False
+
+    def missing():
+        # -n: no answer from xcrun's cache. Xcode itself has a "metal" even without the component, so every tool is asked.
+        return [tool for tool in METAL_TOOLS if not answers('/usr/bin/xcrun', '-n', '--find', tool)]
     if not answers('/usr/bin/xcodebuild', '-version'):
         return 'Xcode was not found. Install it, open it once, then start this tool again.'
-    if not answers('/usr/bin/xcrun', '--find', 'metal'):
-        return ('Xcode has no Metal toolchain. Get it in Xcode > Settings > Components, or with this command, then start '
-                'this tool again:\n\n  xcodebuild -downloadComponent MetalToolchain')
-    return None
+    if not golden_haswell.HD4600:
+        if not answers('/usr/bin/xcrun', '--find', 'metal'):
+            return ('Xcode has no Metal toolchain. Get it in Xcode > Settings > Components, or with this command, then '
+                    'start this tool again:\n\n  xcodebuild -downloadComponent MetalToolchain')
+        return None
+    if not missing():
+        return None
+    say('Xcode has no Metal toolchain: downloading it from Apple (it takes a while)...')
+    done = subprocess.run(['/usr/bin/xcodebuild', '-downloadComponent', 'MetalToolchain'], capture_output=True, text=True,
+                          errors='replace')
+    still = missing()
+    if not still:
+        say('Metal toolchain installed.\n')
+        return None
+    return ('The Metal toolchain is not ready (missing: %s).\n%s\nGet it in Xcode > Settings > Components, then start '
+            'this tool again.' % (', '.join(still), '\n'.join((done.stdout + done.stderr).strip().splitlines()[-8:])))
 
 
 def find(root, name, marker):
@@ -225,6 +245,11 @@ class Build:
         if golden_haswell.HD4600:
             with open(self.logs / 'haswell.txt', 'w') as log:
                 golden_haswell.build(self.shop, log)
+            say('      Repairing macOS 27\'s shader libraries for the HD 4600 (it takes a while)...')
+            with open(self.logs / 'metallibs.txt', 'w') as log:
+                folder = golden_haswell.metallibs(self.shop, log)
+            golden_source.add_row(self.shop.top, self.shop.lock, 'golden_metallibs', folder,
+                                  'macOS 27 shader libraries repaired for the HD 4600 compiler')
         self.shop.commit('Golden: %s' % golden_haswell.LABEL)
         self.check_libraries()
 
@@ -303,6 +328,9 @@ class Build:
         if golden_haswell.HD4600:
             wanted = ('hooks/*-golden-haswell/kc-hook.sh',
                       'hooks/*-golden-haswell/inputs/golden_selectors/libmetalold-selectors.dylib',
+                      'hooks/*-golden-haswell/inputs/golden_selectors/libmetal-framebuffer.dylib',
+                      'hooks/*-golden-haswell/inputs/golden_metallibs/System/Library/PrivateFrameworks/RenderBox.framework/'
+                      'Versions/A/Resources/default.metallib',
                       'assembly-inputs/hardware/payload/12.5/System/Library/Extensions/' + golden_haswell.DRIVER,
                       'assembly-inputs/hardware/payload/12.5-23.4/System/Library/Extensions/AppleIntelFramebufferAzul.kext')
         else:

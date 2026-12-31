@@ -27,7 +27,7 @@ on Intel processors. Golden adds an app, the Intel graphics drivers, its own ins
 | Graphics | State |
 |---|---|
 | Intel HD 620 (Kaby Lake) | Works on the HP EliteBook 840 G4: Metal 3 |
-| Intel HD 4600 (Haswell) | In testing on the HP ProBook 650 G1: Metal 2 |
+| Intel HD 4600 (Haswell) | Works on the HP ProBook 650 G1: Metal 2 |
 
 ## What you need
 

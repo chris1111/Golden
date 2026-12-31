@@ -158,7 +158,7 @@ static void stopWith(NSString *text) {
     graphics = [[[NSPopUpButton alloc] initWithFrame:NSMakeRect(148, 367, 390, 28) pullsDown:NO] autorelease];
     [[graphics menu] setAutoenablesItems:NO];
     NSArray *choices = [NSArray arrayWithObjects:L(@"Choose the graphics..."), @"", @"Intel HD 620 (Kaby Lake)", @"hd620",
-                        [NSString stringWithFormat:@"Intel HD 4600 (Haswell) - %@", L(@"in testing")], @"hd4600",
+                        @"Intel HD 4600 (Haswell)", @"hd4600",
                         [NSString stringWithFormat:@"Intel HD 4000 (Ivy Bridge) - %@", L(@"not ready yet")], @"", nil];
     for (NSUInteger i = 0; i < [choices count]; i += 2) {
         [graphics addItemWithTitle:[choices objectAtIndex:i]];

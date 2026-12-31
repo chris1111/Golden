@@ -8,6 +8,7 @@ import json
 import runpy
 import shutil
 import subprocess
+import sys
 import tarfile
 from pathlib import Path
 
@@ -53,6 +54,55 @@ def selectors(source, folder):
         if done.returncode:
             raise OSError('%s: %s' % (command[0], done.stderr.decode(errors='replace').strip()))
     library.chmod(0o755)
+
+
+def adapter(source, folder):
+    """Build HAO's framebuffer adapter (golden-gate-metal-framebuffer, lythka, MIT) on this Mac: the HD 4600's driver
+    does not read the color attachments macOS 27's symbols and icons are drawn with."""
+    folder.mkdir(parents=True, exist_ok=True)
+    library, glue = folder / 'libmetal-framebuffer.dylib', folder.parent / 'golden-framebuffer.o'
+    common = ['-arch', 'x86_64', '-mmacosx-version-min=13.0', '-fobjc-arc', '-Wno-deprecated-declarations']
+    for command in (['xcrun', 'clang', *common, '-DFB_SYSTEM=1', '-c', str(source / 'encoder.m'), '-o', str(glue)],
+                    ['xcrun', 'clang++', '-std=c++17', *common, '-dynamiclib', '-framework', 'Foundation',
+                     '-framework', 'Metal', '-install_name', '/usr/lib/libmetal-framebuffer.dylib', str(glue),
+                     str(source / 'frontend.mm'), str(source / 'lower.cpp'), '-o', str(library)],
+                    ['codesign', '-f', '-s', '-', '-i', 'libmetal-framebuffer', str(library)]):
+        done = subprocess.run(command, capture_output=True)
+        if done.returncode:
+            raise OSError('%s: %s' % (command[1] if command[0] == 'xcrun' else command[0],
+                                      done.stderr.decode(errors='replace').strip()))
+    glue.unlink()
+    library.chmod(0o755)
+
+
+def metallibs(shop, log):
+    """macOS 27's shader libraries repaired for the HD 4600's compiler, made by HAO's own tool from the downloaded
+    macOS 27. Returns the folder name in store/inputs."""
+    name = 'golden-metallibs'
+    top, out, work = shop.top, shop.top / 'store/inputs' / name, shop.build / 'metallibs'
+    if (out / 'build.json').is_file():          # written last by HAO's tool: the folder is whole
+        return name
+    for folder in (out, work):
+        if folder.exists():
+            shutil.rmtree(folder)
+    work.mkdir(parents=True)
+    image, point = shop.row('golden_gate_userspace')[2] / 'filesystem.dmg', work / 'system'
+    point.mkdir()
+    done = subprocess.run(['hdiutil', 'attach', '-readonly', '-nobrowse', '-mountpoint', str(point), str(image)],
+                          capture_output=True)
+    if done.returncode:
+        raise OSError('hdiutil attach: %s' % done.stderr.decode(errors='replace').strip())
+    try:
+        done = subprocess.run([sys.executable, '-I', '-B', str(top / 'cache/metallib/make'), str(point), str(out),
+                               '--work', str(work / 'work'), '--paths',
+                               str(top / 'cache/metallib/profiles/metallib-repairs-golden-gate.txt')],
+                              cwd=top, stdout=log, stderr=subprocess.STDOUT)
+    finally:
+        subprocess.run(['hdiutil', 'detach', str(point)], stdout=log, stderr=log)
+    if done.returncode or not (out / 'build.json').is_file():
+        raise OSError('the HD 4600 shader libraries were not made: see Golden-Build/logs/metallibs.txt')
+    shutil.rmtree(work)
+    return name
 
 
 def restore(top, names):

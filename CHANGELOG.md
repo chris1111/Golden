@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.4
+
+- **Intel HD 4600:** fix for missing or blank icons. macOS 27's shader libraries are repaired for the HD 4600
+  compiler during the build, and HAO's framebuffer adapter (by lythka) is built and loaded by the Metal driver.
+- **Intel HD 4600:** the build checks for the Metal toolchain and downloads it when it is missing.
+- **Intel HD 4600:** works on the HP ProBook 650 G1; no longer marked "in testing".
+- **Fix:** Finder `.DS_Store` files no longer stop the installer or the rehearsal.
+
 ## 0.2.3
 
 - **Fix:** the Intel HD 620 graphics driver is made from the Tahoe that Golden downloads (26.7.3), not from the Mac

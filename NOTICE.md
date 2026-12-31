@@ -23,3 +23,8 @@ Compiled programs of other projects, unchanged. Each keeps the license of its pr
 | AMFIPass | Dhinak G, given with [OpenCore Legacy Patcher](https://github.com/dortania/OpenCore-Legacy-Patcher) |
 
 The system logos in the theme's icons belong to their owners.
+
+## In `recipes/golden-haswell/src`
+
+`framebuffer/` is the source of HAO's `golden-gate-metal-framebuffer` adapter and `install_libraries.py` is from HAO's
+`golden-gate-metal-libraries`, both by lythka ([lythka/hao](https://github.com/lythka/hao)), MIT license.

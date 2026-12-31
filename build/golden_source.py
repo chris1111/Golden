@@ -311,6 +311,7 @@ def apply(top, lock, recipes, efi, graphics, build):
     if golden_haswell.HD4600:
         golden_haswell.adapt(top)
         golden_haswell.selectors(recipes / 'golden-haswell/src/metalold_selectors.m', store / 'golden-selectors')
+        golden_haswell.adapter(recipes / 'golden-haswell/src/framebuffer', store / 'golden-selectors')
     else:
         copy_new(graphics / 'System', store / 'golden-graphics-kbl/System')
     copy_new(efi / 'EFI', store / 'golden-efi/EFI')
@@ -324,5 +325,5 @@ def apply(top, lock, recipes, efi, graphics, build):
     if not golden_haswell.HD4600:
         add_row(top, lock, 'golden_graphics', 'golden-graphics-kbl', 'Kaby Lake graphics programs taken from this Mac\'s Tahoe')
     else:
-        add_row(top, lock, 'golden_selectors', 'golden-selectors', 'Metal functions the HD 4600 driver lacks')
+        add_row(top, lock, 'golden_selectors', 'golden-selectors', 'Metal functions and framebuffer reads the HD 4600 driver lacks')
     add_row(top, lock, 'golden_efi', 'golden-efi', 'OpenCore EFI of this computer')
