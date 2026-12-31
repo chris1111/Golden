@@ -111,6 +111,23 @@ def rehearsal_mode():
     return 'full' if amfi and sip else 'libraries'
 
 
+def clean_payloads(*roots):
+    """Remove what the Finder leaves in a folder HAO checks file by file (one with a payload-manifest.json): a
+    .DS_Store that is not in its list stops the installation."""
+    for root in roots:
+        for manifest in root.rglob('payload-manifest.json'):
+            listed = json.loads(manifest.read_text()).get('files', {})
+            for junk in list(manifest.parent.rglob('.DS_Store')):
+                if str(junk.relative_to(manifest.parent)) in listed:
+                    continue
+                folder, mode = junk.parent, junk.parent.stat().st_mode & 0o7777
+                if not mode & 0o200:          # a read-only copy
+                    folder.chmod(mode | 0o200)
+                junk.unlink()
+                if not mode & 0o200:
+                    folder.chmod(mode)
+
+
 class Build:
     def __init__(self, root):
         self.root, self.build = root, root / 'Golden-Build'
@@ -240,6 +257,7 @@ class Build:
         return [line for line in text.splitlines() if not line.split('\t')[-1].startswith(('tools/hao/', 'tools/golden/'))]
 
     def installer(self):
+        clean_payloads(self.shop.top / 'store', self.kit)
         done, commit = self.build / 'kit-ready.json', self.commit()
         if done.is_file() and (self.kit / 'share/kit.json').is_file() and \
                 self.kit_source(str(json.loads(done.read_text()).get('commit'))) == self.kit_source(commit):
@@ -259,6 +277,7 @@ class Build:
 
     def rehearsal(self):
         """Do the installation here first, in an image file, so that what can fail fails on this Mac."""
+        clean_payloads(self.shop.top / 'store', self.kit)
         path = self.build / 'kit-ready.json'
         state = json.loads(path.read_text())
         state['made_from'] = made_from(self.root)
