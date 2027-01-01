@@ -1,7 +1,7 @@
 """Draws Golden's OpenCore theme: python3 draw_theme.py BASE_THEME OUT_THEME
 
-BASE_THEME is an OpenCanopy flavour folder. OUT_THEME gets its icons, with Golden's background, macOS 27 icons and
-selection drawn here from shapes. Needs cairocffi.
+BASE_THEME is an OpenCanopy flavour folder. OUT_THEME gets its icons, with Golden's background and selection drawn
+here from shapes, and the macOS 27 icons (Apple27.icns, ExtApple27.icns) copied from this folder. Needs cairocffi.
 """
 import io
 import math
@@ -215,52 +215,6 @@ def background(scale):
     return surface
 
 
-def app_icon(scale, external=False):
-    """The bridge's tower at dusk, in macOS's rounded shape."""
-    surface, c = canvas(128, 128, scale)
-    rounded(c, 14, 14, 100, 100, 24)
-    c.clip_preserve()
-    c.set_source(gradient(0, 14, 0, 114, SKY))
-    c.fill()
-    glow(c, 64, 92, 62, (0xFF, 0xDF, 0x9A), .8)
-    c.rectangle(0, 92, 128, 40)
-    c.set_source(gradient(0, 92, 0, 114, ((0, (0x5A, 0x2A, 0x4C)), (1, (0x0F, 0x0C, 0x2A)))))
-    c.fill()
-    for width, color in ((2.6, ORANGE), (.9, LIT)):
-        c.set_line_width(width)
-        c.set_source_rgba(*rgb(color))
-        for side in (-1, 1):
-            c.move_to(64 + side * 9, 27)
-            c.curve_to(64 + side * 18, 56, 64 + side * 34, 76, 64 + side * 56, 82)
-            c.stroke()
-    c.set_line_width(.8)
-    c.set_source_rgba(*rgb((0xB0, 0x48, 0x2F), .9))
-    for side in (-1, 1):
-        for d, y in ((16, 45), (23, 58), (30, 67), (37, 74), (44, 78)):
-            c.move_to(64 + side * d, y)
-            c.line_to(64 + side * d, 86)
-    c.stroke()
-    c.rectangle(0, 85, 128, 3.4)
-    c.set_source_rgba(*rgb(ORANGE))
-    c.fill()
-    tower(c, 64, 23, 86, 98, 21)
-    c.reset_clip()
-    rounded(c, 14.5, 14.5, 99, 99, 23.5)
-    c.set_line_width(1)
-    c.set_source_rgba(1, .85, .7, .45)
-    c.stroke()
-    if external:
-        rounded(c, 80, 86, 28, 18, 5)
-        c.set_source_rgba(.08, .06, .2, .92)
-        c.fill_preserve()
-        c.set_line_width(1.4)
-        c.set_source_rgba(*rgb(LIT))
-        c.stroke()
-        c.arc(101, 95, 1.8, 0, 7)
-        c.fill()
-    return surface
-
-
 def selected(scale):
     surface, c = canvas(144, 144, scale)
     for i in range(14, 0, -1):
@@ -314,8 +268,8 @@ def main():
     base, out = map(Path, sys.argv[1:3])
     shutil.copytree(base, out)
     icns(out / 'Background.icns', background)
-    icns(out / 'Apple27.icns', app_icon)
-    icns(out / 'ExtApple27.icns', lambda s: app_icon(s, True))
+    for name in ('Apple27.icns', 'ExtApple27.icns'):
+        shutil.copyfile(Path(__file__).with_name(name), out / name)
     icns(out / 'Selected.icns', selected)
     icns(out / 'Selector.icns', selector)
 
